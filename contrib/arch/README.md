@@ -91,7 +91,37 @@ Para parar: `sudo corecycler-autotune disarm`. O tuner recebe SIGTERM, reverte o
 
 Os valores aplicados pelo SMU **somem no reboot**. Pegue os offsets finais na aba History (ou em `corecycler status`) e coloque-os na BIOS: PBO → Curve Optimizer → `Per Core`, com sinal `Negative` e o valor de cada núcleo. Não mude mais nada do PBO. De volta ao Linux, confira se a BIOS aplicou tudo com `sudo corecycler pbo`: ele lê da própria CPU o offset de cada núcleo, PPT/TDC/EDC e o boost. Depois use o PC normalmente por alguns dias, porque instabilidade em idle ou em carga leve só aparece com o tempo. Se der travamento ou "Hardware Error" no `journalctl`, deixe o núcleo correspondente 2 ou 3 pontos menos negativo.
 
-Configs do CoreCycler de Windows (`.ini` com y-cruncher, por exemplo) não funcionam aqui e não são necessárias: o tuner já usa o mprime em vários tipos de carga, mais uma etapa de carga variável e a validação final com vários núcleos. Não precisa de nenhum teste extra antes do uso real.
+Configs de Windows do CoreCycler (`.ini` com y-cruncher) não são necessárias aqui: o tuner já usa o mprime em vários tipos de carga, mais uma etapa de carga variável e a validação final com vários núcleos. O teste com y-cruncher descrito acima é um reforço opcional, não um requisito antes do uso real.
+
+## Teste extra com y-cruncher (opcional)
+
+Um teste de carga adicional para conferir o Curve Optimizer depois do tuning. Não faz parte do tuner automático.
+
+1. Baixe o y-cruncher no site oficial (numberworld.org), no pacote `static` para Linux. O backend foi validado com a v0.8.7, Build 9547.
+2. Extraia e registre o caminho do binário em `~/.config/corecycler/tool-paths.json`:
+
+   ```json
+   {
+     "y-cruncher": "/caminho/completo/y-cruncher v0.8.7.9547-static/y-cruncher"
+   }
+   ```
+
+3. Confira com `corecycler doctor`.
+4. Rode os testes de contrato contra o binário:
+
+   ```bash
+   YCRUNCHER_BIN="/caminho/completo/y-cruncher v0.8.7.9547-static/y-cruncher" python -m pytest tests/test_ycruncher_binary.py -v -rs
+   ```
+
+   Sem o binário, esses testes são pulados.
+
+5. Para uma carga manual, o y-cruncher roda até ser interrompido. Com `Stop on Error` ativo ele para sozinho ao encontrar um erro:
+
+   ```bash
+   "/caminho/completo/y-cruncher v0.8.7.9547-static/y-cruncher" skip-warnings pause:-2 status:none stress -M:2048M -D:1800
+   ```
+
+   `-D:1800` é o tempo por teste, então use Ctrl+C para encerrar.
 
 ## Segurança
 
